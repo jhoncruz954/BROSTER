@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { CreditNote, Order, Purchase } from '../types/pos';
 import { formatCurrency } from '../utils/posLogic';
@@ -11,6 +12,7 @@ import {
   ReportRow,
   salesMovements,
 } from '../utils/reports';
+import { downloadXlsx } from '../utils/xlsx';
 import { CustomDatePicker } from './ui/CustomDatePicker';
 
 export type ReportKind = 'ventas' | 'compras' | 'comparativo';
@@ -138,6 +140,60 @@ export function ReportsView({ kind, orders, creditNotes, purchases }: ReportsVie
     .map((_, i) => i)
     .filter((i) => series.some((s) => s.rows[i].count > 0 || s.rows[i].total !== 0));
 
+  const exportExcel = () => {
+    const money = (n: number) => Math.round(n * 100) / 100;
+    const isComparison = kind === 'comparativo';
+    const summary = [
+      ['Periodo', ...series.map((s) => s.name), isComparison ? 'Diferencia' : 'Cantidad'],
+      ...tableIndexes.map((i) => [
+        main[i].label,
+        ...series.map((s) => money(s.rows[i].total)),
+        isComparison ? money(salesRows[i].total - buyRows[i].total) : main[i].count,
+      ]),
+      [
+        'TOTAL',
+        ...series.map((s) => money(sum(s.rows))),
+        isComparison ? money(sum(salesRows) - sum(buyRows)) : count,
+      ],
+    ];
+
+    const inPeriod = (iso: string) => {
+      const d = new Date(iso);
+      if (granularity === 'fecha') return localIsoDate(d) === date;
+      if (granularity === 'anio') return true;
+      return d.getFullYear() === year && (granularity === 'mes' || d.getMonth() === month);
+    };
+    const detail = [
+      ...(kind !== 'compras' ? sales.map((m) => ({ ...m, type: 'Venta' })) : []),
+      ...(kind !== 'ventas' ? buys.map((m) => ({ ...m, type: 'Compra' })) : []),
+    ]
+      .filter((m) => inPeriod(m.date))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .map((m) => {
+        const d = new Date(m.date);
+        return [
+          d.toLocaleDateString('es-EC'),
+          d.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }),
+          m.type,
+          m.detail ?? '',
+          money(m.amount),
+        ];
+      });
+
+    const period =
+      granularity === 'fecha'
+        ? date
+        : granularity === 'dia'
+          ? `${year}-${String(month + 1).padStart(2, '0')}`
+          : granularity === 'mes'
+            ? String(year)
+            : 'por-anio';
+    downloadXlsx(`reporte-${kind}-${period}.xlsx`, [
+      { name: 'Resumen', rows: summary },
+      { name: 'Detalle', rows: [['Fecha', 'Hora', 'Tipo', 'Comprobante', 'Total'], ...detail] },
+    ]);
+  };
+
   const select = 'px-3 py-1.5 text-sm bg-white border border-[#D6D3CD] rounded-lg';
 
   return (
@@ -155,7 +211,7 @@ export function ReportsView({ kind, orders, creditNotes, purchases }: ReportsVie
                 granularity === g ? 'bg-[#C2410C] text-white' : 'bg-[#F1EFEA] text-[#18181B]'
               }`}
             >
-              {g === 'fecha' ? 'Un día' : g === 'dia' ? 'Por día' : g === 'mes' ? 'Por mes' : 'Por año'}
+              {g === 'fecha' ? 'Seleccionar fecha' : g === 'dia' ? 'Por día' : g === 'mes' ? 'Por mes' : 'Por año'}
             </button>
           ))}
           {granularity === 'fecha' && (
@@ -175,6 +231,15 @@ export function ReportsView({ kind, orders, creditNotes, purchases }: ReportsVie
               ))}
             </select>
           )}
+          <button
+            type="button"
+            onClick={exportExcel}
+            disabled={tableIndexes.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-40 rounded-lg cursor-pointer"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            Exportar a Excel
+          </button>
         </div>
       </div>
 

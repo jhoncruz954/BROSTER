@@ -25,6 +25,7 @@ import {
 import { ProductImageField } from './ProductImageField';
 import { CustomDatePicker } from './ui/CustomDatePicker';
 import { CustomSelect } from './ui/CustomSelect';
+import { ProductSearchInput } from './ui/ProductSearchInput';
 import { TablePagination, usePagination } from './ui/TablePagination';
 
 /* ==================== 1. CATEGORÍAS ==================== */
@@ -2052,23 +2053,39 @@ const KARDEX_LABELS: Record<KardexMovementType, string> = {
 };
 
 export function KardexView({ entries, products }: KardexViewProps) {
-  const [productFilter, setProductFilter] = useState('todos');
+  const [productQuery, setProductQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'todos' | KardexMovementType>('todos');
+
+  // Búsqueda escrita por nombre o código, sin distinguir mayúsculas ni tildes.
+  const normalize = (text: string) =>
+    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const query = normalize(productQuery.trim().replace(/^#/, ''));
+  const productLabels = useMemo(
+    () => new Map(products.map((p) => [p.id, normalize(`${p.name} ${p.sku}`)])),
+    [products]
+  );
+
+  // Si el texto es el nombre completo de un producto, se muestra solo ese.
+  const exactId = products.find((p) => normalize(p.name) === query)?.id;
 
   const filtered = useMemo(
     () =>
       entries.filter((e) => {
-        const matchProd = productFilter === 'todos' || e.productId === productFilter;
+        const matchProd = !query
+          ? true
+          : exactId
+            ? e.productId === exactId
+            : productLabels.get(e.productId)?.includes(query);
         const matchType = typeFilter === 'todos' || e.type === typeFilter;
         return matchProd && matchType;
       }),
-    [entries, productFilter, typeFilter]
+    [entries, productLabels, exactId, query, typeFilter]
   );
 
   const kardexPagination = usePagination(
     filtered,
     10,
-    `${productFilter}|${typeFilter}`
+    `${query}|${typeFilter}`
   );
 
   const handleExportCsv = () => {
@@ -2105,21 +2122,11 @@ export function KardexView({ entries, products }: KardexViewProps) {
       </div>
 
       <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 flex flex-wrap items-center gap-3">
-        <CustomSelect
-          ariaLabel="Filtrar Kardex por producto"
-          size="sm"
-          searchable
-          className="w-full sm:w-64"
-          value={productFilter}
-          onChange={setProductFilter}
-          options={[
-            { value: 'todos', label: 'Todos los productos' },
-            ...products.map((p) => ({
-              value: p.id,
-              label: p.name,
-              badge: `#${p.sku}`,
-            })),
-          ]}
+        <ProductSearchInput
+          ariaLabel="Buscar producto en el Kardex"
+          products={products}
+          value={productQuery}
+          onChange={setProductQuery}
         />
 
         <CustomSelect
