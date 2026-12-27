@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, logout, type Session } from './api/client';
 import { loadCreditNoteXml, loadOrderXml, orderHasXml } from './api/sriXml';
+import { ReportsView } from './components/ReportsView';
 import { useServerState, type ServerState } from './api/useServerState';
 import {
   CloseCashReminderModal,
@@ -1882,6 +1883,23 @@ function PosMain({ posState, server, session, onLogout, errorHandler }: PosMainP
       <div className="flex-1">
         {activeTab === 'dashboard' && (
           <DashboardView state={posState} onNavigate={setActiveTab} />
+        )}
+
+        {(activeTab === 'reporte_ventas' ||
+          activeTab === 'reporte_compras' ||
+          activeTab === 'reporte_comparativo') && (
+          <ReportsView
+            kind={
+              activeTab === 'reporte_ventas'
+                ? 'ventas'
+                : activeTab === 'reporte_compras'
+                  ? 'compras'
+                  : 'comparativo'
+            }
+            orders={posState.orders}
+            creditNotes={posState.creditNotes}
+            purchases={posState.purchases}
+          />
         )}
 
         {/* 1. VENTAS */}

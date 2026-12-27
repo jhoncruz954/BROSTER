@@ -150,7 +150,15 @@ export function TopBar({
       ],
     },
     {
-      heading: '4. CONFIGURACIÓN',
+      heading: '4. REPORTES',
+      items: [
+        { id: 'reporte_ventas', label: 'Reporte de Ventas', icon: ReceiptText },
+        { id: 'reporte_compras', label: 'Reporte de Compras', icon: ShoppingBag },
+        { id: 'reporte_comparativo', label: 'Ventas vs. Compras', icon: ClipboardList },
+      ],
+    },
+    {
+      heading: '5. CONFIGURACIÓN',
       items: [
         { id: 'config_empresa', label: 'Empresa', icon: Building2 },
         { id: 'config_firma', label: 'Firma Electrónica', icon: FileKey2 },

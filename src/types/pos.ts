@@ -569,7 +569,11 @@ export type ActiveTab =
   | 'promociones'
   | 'ajuste_stock'
   | 'kardex'
-  // 4. Configuración
+  // 4. Reportes
+  | 'reporte_ventas'
+  | 'reporte_compras'
+  | 'reporte_comparativo'
+  // 5. Configuración
   | 'config_empresa'
   | 'config_firma'
   | 'config_emision'
